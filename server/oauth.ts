@@ -106,7 +106,10 @@ oauthRouter.get("/google/callback", async (req, res) => {
 const MS_CLIENT_ID = process.env.MICROSOFT_CLIENT_ID
 const MS_CLIENT_SECRET = process.env.MICROSOFT_CLIENT_SECRET
 const MS_REDIRECT_URI = `${BASE_URL}/api/auth/microsoft/callback`
-const MS_SCOPE = "offline_access Mail.Read"
+// Files.Read lets the photos feature fall back to fetching a photo straight
+// from OneDrive online when the local Files On-Demand placeholder isn't
+// hydrated yet — same Microsoft account as Outlook, so no separate connect flow.
+const MS_SCOPE = "offline_access Mail.Read Files.Read"
 
 oauthRouter.get("/microsoft", (_req, res) => {
   if (!MS_CLIENT_ID) {

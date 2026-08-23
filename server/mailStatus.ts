@@ -5,7 +5,7 @@ const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET
 const MS_CLIENT_ID = process.env.MICROSOFT_CLIENT_ID
 const MS_CLIENT_SECRET = process.env.MICROSOFT_CLIENT_SECRET
-const MS_SCOPE = "offline_access Mail.Read"
+const MS_SCOPE = "offline_access Mail.Read Files.Read"
 
 async function getGoogleAccessToken(): Promise<string | null> {
   const refreshToken = getRefreshToken("google")
@@ -33,13 +33,8 @@ async function getGoogleAccessToken(): Promise<string | null> {
   }
 }
 
-async function getMicrosoftAccessToken(): Promise<string | null> {
+export async function getMicrosoftAccessToken(): Promise<string | null> {
   const refreshToken = getRefreshToken("microsoft")
-  console.error("[DEBUG ms guard]", {
-    hasRefreshToken: !!refreshToken,
-    hasClientId: !!MS_CLIENT_ID,
-    hasClientSecret: !!MS_CLIENT_SECRET,
-  })
   if (!refreshToken || !MS_CLIENT_ID || !MS_CLIENT_SECRET) return null
 
   try {
@@ -55,13 +50,12 @@ async function getMicrosoftAccessToken(): Promise<string | null> {
       }),
     })
     if (!res.ok) {
-      console.error("[DEBUG ms token] non-ok status:", res.status, await res.text().catch(() => ""))
+      await drain(res)
       return null
     }
     const data = (await res.json()) as { access_token?: string }
     return data.access_token ?? null
-  } catch (err) {
-    console.error("[DEBUG ms token] threw:", err)
+  } catch {
     return null
   }
 }

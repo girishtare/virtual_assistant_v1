@@ -34,6 +34,19 @@ export function useWakeWordAssistant(onCommand: (text: string) => void) {
     }
   }
 
+  // Stable (empty-dep) so it can be called from the recognition effect below
+  // without being listed as a dependency — same pattern as onCommandRef.
+  const beginAwaitingCommand = useCallback(() => {
+    awaitingRef.current = true
+    setStatus("awaiting-command")
+    clearCommandTimeout()
+    commandTimeoutRef.current = setTimeout(() => {
+      console.log("[wake-word] awaiting-command window expired with no follow-up")
+      awaitingRef.current = false
+      setStatus("listening")
+    }, COMMAND_TIMEOUT_MS)
+  }, [])
+
   useEffect(() => {
     if (!isSupported) return
     const Ctor = window.SpeechRecognition ?? window.webkitSpeechRecognition
@@ -72,14 +85,7 @@ export function useWakeWordAssistant(onCommand: (text: string) => void) {
           onCommandRef.current(trailing)
         } else {
           console.log("[wake-word] wake word alone — awaiting command for", COMMAND_TIMEOUT_MS, "ms")
-          awaitingRef.current = true
-          setStatus("awaiting-command")
-          clearCommandTimeout()
-          commandTimeoutRef.current = setTimeout(() => {
-            console.log("[wake-word] awaiting-command window expired with no follow-up")
-            awaitingRef.current = false
-            setStatus("listening")
-          }, COMMAND_TIMEOUT_MS)
+          beginAwaitingCommand()
         }
       }
     }
@@ -168,5 +174,26 @@ export function useWakeWordAssistant(onCommand: (text: string) => void) {
     }
   }, [])
 
-  return { isSupported, enabled, status, error, lastHeard, toggle, pauseForSpeech, resumeAfterSpeech }
+  // Right after the assistant finishes speaking, the mic needs a moment to
+  // warm back up — if the user replies immediately, the "Hey Jarvis" prefix
+  // is often clipped and the follow-up is heard but silently dropped since
+  // it no longer matches WAKE_PATTERN. Arming the same awaiting-command
+  // window used for a bare "Hey Jarvis" lets a wake-word-less follow-up
+  // still count as a command for a few seconds after each response.
+  const armFollowUp = useCallback(() => {
+    if (!enabledRef.current) return
+    beginAwaitingCommand()
+  }, [beginAwaitingCommand])
+
+  return {
+    isSupported,
+    enabled,
+    status,
+    error,
+    lastHeard,
+    toggle,
+    pauseForSpeech,
+    resumeAfterSpeech,
+    armFollowUp,
+  }
 }

@@ -10,6 +10,10 @@ export function formatDate(date: Date): string {
   return `${day}-${month}-${year}`
 }
 
+export function formatMonthYear(date: Date): string {
+  return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`
+}
+
 export function formatTime(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0")
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`

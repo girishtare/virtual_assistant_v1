@@ -21,7 +21,7 @@ function App() {
   const wakeWord = useWakeWordAssistant((command) => {
     void sendMessage(command)
   })
-  const { enabled: wakeEnabled, pauseForSpeech, resumeAfterSpeech } = wakeWord
+  const { enabled: wakeEnabled, pauseForSpeech, resumeAfterSpeech, armFollowUp } = wakeWord
 
   const wasStreamingRef = useRef(false)
   useEffect(() => {
@@ -33,14 +33,17 @@ function App() {
         console.log("[speak-trigger] last message:", last?.role, JSON.stringify(last?.content.slice(0, 60)))
         if (last && last.role === "assistant" && last.content.trim()) {
           pauseForSpeech()
-          speak(last.content, resumeAfterSpeech)
+          speak(last.content, () => {
+            resumeAfterSpeech()
+            armFollowUp()
+          })
         } else {
           console.log("[speak-trigger] no usable assistant message to speak")
         }
       }
     }
     wasStreamingRef.current = isStreaming
-  }, [isStreaming, messages, wakeEnabled, pauseForSpeech, resumeAfterSpeech, speak])
+  }, [isStreaming, messages, wakeEnabled, pauseForSpeech, resumeAfterSpeech, armFollowUp, speak])
 
   const handleSubmit = () => {
     if (!input.trim() || isStreaming) return
